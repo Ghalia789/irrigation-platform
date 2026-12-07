@@ -1,0 +1,8 @@
+target/
+.settings/
+.classpath
+.project
+.sts4-cache/
+.idea/
+node_modules/
+.env
