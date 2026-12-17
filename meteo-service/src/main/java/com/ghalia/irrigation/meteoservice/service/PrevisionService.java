@@ -75,9 +75,16 @@ public class PrevisionService {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND, "Station " + stationId + " introuvable");
         }
-        List<Prevision> previsions = (from != null && to != null)
-                ? previsionRepo.findByStationIdAndDateBetween(stationId, from, to)
-                : previsionRepo.findByStationId(stationId);
+        List<Prevision> previsions;
+        if (from != null && to != null) {
+            previsions = previsionRepo.findByStationIdAndDateBetween(stationId, from, to);
+        } else if (from != null) {
+            previsions = previsionRepo.findByStationIdAndDateGreaterThanEqual(stationId, from);
+        } else if (to != null) {
+            previsions = previsionRepo.findByStationIdAndDateLessThanEqual(stationId, to);
+        } else {
+            previsions = previsionRepo.findByStationId(stationId);
+        }
         return previsions.stream()
                 .map(mapper::toResponse)
                 .toList();

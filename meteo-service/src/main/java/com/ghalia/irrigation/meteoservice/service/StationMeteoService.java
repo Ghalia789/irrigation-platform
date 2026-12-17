@@ -22,6 +22,7 @@ public class StationMeteoService {
     @Autowired
     private MeteoMapper mapper;
 
+    @Transactional
     public StationMeteoResponse creer(StationMeteoRequest request) {
         return mapper.toResponse(stationRepo.save(mapper.toEntity(request)));
     }
@@ -40,6 +41,7 @@ public class StationMeteoService {
                         HttpStatus.NOT_FOUND, "Station " + id + " introuvable")));
     }
 
+    @Transactional
     public StationMeteoResponse modifier(Long id, StationMeteoRequest request) {
         return stationRepo.findById(id).map(station -> {
             station.setNom(request.nom());
@@ -51,6 +53,7 @@ public class StationMeteoService {
                 HttpStatus.NOT_FOUND, "Station " + id + " introuvable"));
     }
 
+    @Transactional
     public void supprimer(Long id) {
         if (!stationRepo.existsById(id)) {
             throw new ResponseStatusException(
