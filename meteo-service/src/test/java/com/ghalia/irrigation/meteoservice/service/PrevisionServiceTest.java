@@ -59,4 +59,5 @@ class PrevisionServiceTest {
 
         verify(previsionRepo).findByStationIdAndDateLessThanEqual(stationId, to);
     }
+
 }
