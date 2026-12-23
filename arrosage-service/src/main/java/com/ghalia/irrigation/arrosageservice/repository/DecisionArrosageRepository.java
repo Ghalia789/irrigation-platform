@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface DecisionArrosageRepository extends JpaRepository<DecisionArrosage, Long> {
     List<DecisionArrosage> findByProgrammeIdOrderByDateDecisionDesc(Long programmeId);
+
+    boolean existsByProgrammeIdAndMiseAJourMeteoId(Long programmeId, String miseAJourMeteoId);
 }
