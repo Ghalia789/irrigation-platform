@@ -5,6 +5,7 @@ import com.ghalia.irrigation.arrosageservice.dto.JournalRequest;
 import com.ghalia.irrigation.arrosageservice.dto.JournalResponse;
 import com.ghalia.irrigation.arrosageservice.dto.ProgrammeRequest;
 import com.ghalia.irrigation.arrosageservice.dto.ProgrammeResponse;
+import com.ghalia.irrigation.arrosageservice.service.AjustementMeteoService;
 import com.ghalia.irrigation.arrosageservice.service.ProgrammeArrosageService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,6 +27,9 @@ public class ProgrammeArrosageController {
     @Autowired
     private ProgrammeArrosageService programmeService;
 
+    @Autowired
+    private AjustementMeteoService ajustementMeteoService;
+
     @PostMapping
     public ResponseEntity<ProgrammeResponse> creer(@Valid @RequestBody ProgrammeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(programmeService.creer(request));
@@ -39,6 +43,13 @@ public class ProgrammeArrosageController {
     @GetMapping("/{id}")
     public ResponseEntity<ProgrammeResponse> get(@PathVariable Long id) {
         return ResponseEntity.ok(programmeService.get(id));
+    }
+
+    @PostMapping("/{id}/ajustement")
+    public ResponseEntity<DecisionResponse> ajusterAvecMeteo(@PathVariable Long id) {
+        return ajustementMeteoService.ajuster(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{id}/journal")
