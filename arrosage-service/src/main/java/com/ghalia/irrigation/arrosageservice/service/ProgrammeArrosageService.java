@@ -55,6 +55,14 @@ public class ProgrammeArrosageService {
 
     @Transactional
     public boolean appliquerMiseAJourMeteo(Long programmeId, MiseAJourMeteo miseAJour) {
+        return appliquerMiseAJourMeteo(programmeId, miseAJour, null);
+    }
+
+    @Transactional
+    public boolean appliquerMiseAJourMeteo(
+            Long programmeId,
+            MiseAJourMeteo miseAJour,
+            String motifNonAjuste) {
         if (miseAJour == null || miseAJour.id() == null || miseAJour.id().isBlank()) {
             throw new IllegalArgumentException("L'identifiant de mise à jour météo est obligatoire");
         }
@@ -91,7 +99,7 @@ public class ProgrammeArrosageService {
         decision.setProgramme(programme);
         decision.setDateDecision(LocalDateTime.now());
         decision.setType(resultat.type());
-        decision.setMotif(resultat.motif());
+        decision.setMotif(motifNonAjuste == null ? resultat.motif() : motifNonAjuste);
         decision.setVolumeAvant(volumeAvant);
         decision.setVolumeApres(resultat.volumePrevu());
         decision.setMiseAJourMeteoId(miseAJour.id());
