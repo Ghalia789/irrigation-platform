@@ -30,6 +30,8 @@ public class ProgrammeArrosage {
 
     private double volumePrevu;
 
+    private Double volumeOriginal;
+
     @Enumerated(EnumType.STRING)
     private StatutProgramme statut;
 
