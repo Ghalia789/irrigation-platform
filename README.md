@@ -17,10 +17,10 @@ Le périmètre actuel couvre deux services métier : la gestion des stations et 
 - Gestion REST des stations météo, rafraîchissement et consultation des prévisions Open-Meteo.
 - Gestion REST des programmes d'arrosage, de leurs exécutions, journaux et décisions.
 - Règles d'ajustement météo dans `arrosage-service`, avec tests unitaires.
+- Publication de `ChangementConditions` après validation d'une prévision nouvelle ou modifiée, puis ajustement des programmes concernés via RabbitMQ.
 
 ### À venir
 
-- Déclenchement automatique de l'ajustement météo par l'intégration OpenFeign entre Arrosage et Météo et par les événements RabbitMQ.
 - Frontend Angular.
 - Dockerfiles, Docker Compose, déploiement Kubernetes et HPA.
 - Scénarios de résilience complets autour des appels inter-services et du traitement RabbitMQ.
@@ -39,6 +39,8 @@ flowchart LR
     Config[Config Server :8888] -->|configuration Git| Meteo
     Config --> Arrosage
     Config --> Gateway
+    Meteo -->|ChangementConditions v1| Rabbit[RabbitMQ]
+    Rabbit --> Arrosage
 ```
 
 Les services Météo et Arrosage disposent de bases PostgreSQL distinctes.
@@ -71,6 +73,25 @@ Les règles sont évaluées dans cet ordre :
 6. Sinon, le volume initial est restauré.
 
 Le volume ajusté est calculé à partir du volume original. Chaque décision enregistre son motif et l'identifiant de la mise à jour météo ; un même identifiant ne peut pas produire une seconde décision pour le même programme.
+
+## Événement météo `ChangementConditions`
+
+Après le commit d'un rafraîchissement météo, `meteo-service` publie un événement pour chaque prévision nouvelle ou dont les valeurs ont changé. `arrosage-service` consomme l'événement et délègue aux règles d'ajustement existantes les programmes de la station et de la date concernés, sauf ceux déjà exécutés ou annulés.
+
+Version 1 du schéma JSON :
+
+```json
+{
+  "schemaVersion": 1,
+  "stationId": 7,
+  "forecastDate": "2026-12-29",
+  "rainMm": 2.5,
+  "temperatureMaxC": 34.0,
+  "windKmh": 15.0
+}
+```
+
+Le message est publié sur l'échange durable `irrigation.weather.events` avec la clé `weather.conditions.changed.v1`. La file durable `arrosage.weather.conditions.v1` utilise l'échange de dead-letter `irrigation.weather.dlx` et la file `arrosage.weather.conditions.dlq` après trois tentatives de traitement.
 
 ## Configuration des seuils
 
@@ -125,6 +146,7 @@ Base URL directe : `http://localhost:8082`. Aucune route Arrosage n'est actuelle
 | `POST` | `/programmes` | Créer un programme |
 | `GET` | `/programmes` | Lister les programmes |
 | `GET` | `/programmes/{id}` | Consulter un programme |
+| `POST` | `/programmes/{id}/ajustement` | Récupérer la météo et ajuster le programme |
 | `GET` | `/programmes/{id}/journal` | Consulter les exécutions enregistrées |
 | `GET` | `/programmes/{id}/decisions` | Consulter les décisions météo enregistrées |
 | `POST` | `/programmes/{id}/executions` | Enregistrer une exécution |
