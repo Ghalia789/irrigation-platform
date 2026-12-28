@@ -10,10 +10,10 @@ import com.ghalia.irrigation.arrosageservice.model.ProgrammeArrosage;
 import com.ghalia.irrigation.arrosageservice.model.StatutProgramme;
 import com.ghalia.irrigation.arrosageservice.repository.DecisionArrosageRepository;
 import com.ghalia.irrigation.arrosageservice.repository.ProgrammeArrosageRepository;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -76,7 +76,12 @@ public class AjustementMeteoService {
         }
 
         PrevisionMeteoResponse forecast = matchingForecast.get();
-        String updateId = updateId(programme.getStationId(), forecast);
+        String updateId = WeatherUpdateId.fromForecast(
+                programme.getStationId(),
+                forecast.date(),
+                forecast.pluiePrevue(),
+                forecast.temperatureMax(),
+                forecast.vent());
         PrevisionMeteo prevision = new PrevisionMeteo(
                 forecast.date(),
                 forecast.pluiePrevue(),
@@ -91,20 +96,6 @@ public class AjustementMeteoService {
     private Optional<DecisionResponse> findDecision(Long programmeId, String updateId) {
         return decisionRepository.findByProgrammeIdAndMiseAJourMeteoId(programmeId, updateId)
                 .map(mapper::toResponse);
-    }
-
-    private String updateId(Long stationId, PrevisionMeteoResponse prevision) {
-        // Including the forecast date makes the next planned day's forecast a distinct update.
-        String values = String.join(
-                "|",
-                "prevision",
-                stationId.toString(),
-                prevision.date().toString(),
-                Double.toString(prevision.temperatureMax()),
-                Double.toString(prevision.temperatureMin()),
-                Double.toString(prevision.pluiePrevue()),
-                Double.toString(prevision.vent()));
-        return UUID.nameUUIDFromBytes(values.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private String updateId(Long stationId, LocalDate date, String outcome) {
