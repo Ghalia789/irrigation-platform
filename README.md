@@ -139,7 +139,7 @@ Exemple de création d'une station :
 
 ### Programmes d'arrosage
 
-Base URL directe : `http://localhost:8082`. Aucune route Arrosage n'est actuellement configurée dans la Gateway.
+Base URL directe : `http://localhost:8082`. Ces routes sont également disponibles via la Gateway sur `http://localhost:8000`.
 
 | Méthode | Route | Fonction |
 |---|---|---|
@@ -166,6 +166,55 @@ Exemple de création d'un programme :
 Les opérations de gestion des stations et prévisions sont documentées dans Swagger UI à `http://localhost:8081/swagger-ui/index.html` lorsque le service météo est démarré. L'API Arrosage expose son document OpenAPI, mais la logique d'ajustement météo n'est pas une opération HTTP.
 
 ## Lancer le projet
+
+### Avec Docker Compose
+
+Prérequis : Docker avec le plugin Compose, accès au dépôt Git de configuration et une URL CloudAMQP valide.
+
+Copiez `.env.example` vers `.env`, puis remplacez les valeurs de démonstration par vos propres paramètres. Ne partagez pas et ne committez pas `.env`.
+
+Depuis la racine du dépôt :
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build -d
+docker compose ps
+```
+
+Compose attend que Config Server, Eureka et les bases PostgreSQL soient en bonne santé avant de démarrer les services qui en dépendent. Les bases utilisent des volumes nommés. Les services Météo et Arrosage utilisent le broker CloudAMQP configuré par `RABBITMQ_URL` ; aucun broker RabbitMQ local n'est démarré.
+
+Pour suivre le démarrage ou consulter les journaux d'un service :
+
+```powershell
+docker compose ps
+docker compose logs -f config-server
+docker compose logs -f meteo-service arrosage-service
+```
+
+Le dépôt de configuration actuel est public : `CONFIG_REPO_USERNAME` et `CONFIG_REPO_PASSWORD` peuvent rester vides. Si Config Server indique qu'il n'a pas pu récupérer la branche distante, vérifiez l'accès réseau à GitHub. Il peut continuer à fournir sa copie locale du dépôt, qui pourrait ne pas inclure les derniers changements. Le conteneur Config Server utilise un répertoire personnel inscriptible pour les métadonnées JGit.
+
+Dans le dépôt `irrigation-config`, remplacez les URLs locales codées en dur par des propriétés avec valeurs par défaut locales :
+
+```yaml
+# application.yml
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+
+# meteo-service.yml
+spring:
+  datasource:
+    url: "${METEO_DB_URL:jdbc:postgresql://localhost:5434/meteo_db}"
+```
+
+Dans `arrosage-service.properties`, utilisez `spring.datasource.url=${ARROSAGE_DB_URL:jdbc:postgresql://localhost:5435/arrosage_db}`. Les propriétés RabbitMQ des deux services doivent continuer à lire `RABBITMQ_URL`. Ces valeurs par défaut gardent le démarrage depuis STS compatible ; Compose fournit les noms DNS des conteneurs.
+
+La Gateway écoute sur `http://localhost:8000` et route `/stations/**` vers Météo ainsi que `/programmes/**` vers Arrosage. Les services restent aussi accessibles directement sur leurs ports habituels. Pour arrêter les conteneurs sans supprimer les données des volumes :
+
+```powershell
+docker compose down
+```
 
 Prérequis :
 
